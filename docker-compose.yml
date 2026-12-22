@@ -1,0 +1,49 @@
+# Demonstrates G1: horizontal scaling of the WebSocket hub across 2 API instances with Redis pub/sub
+services:
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  api-1:
+    build: ./server
+    environment:
+      PORT: 4001
+      MONGODB_URI: mongodb://mongo:27017/krikbuzz_live
+      REDIS_URL: redis://redis:6379
+      INSTANCE_ID: api-1
+      ENABLE_SIMULATOR: "true"
+      DEMO_BALL_INTERVAL_MS: "2500"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me-in-production-32chars}
+    ports:
+      - "4001:4001"
+    depends_on:
+      - mongo
+      - redis
+
+  api-2:
+    build: ./server
+    environment:
+      PORT: 4002
+      MONGODB_URI: mongodb://mongo:27017/krikbuzz_live
+      REDIS_URL: redis://redis:6379
+      INSTANCE_ID: api-2
+      ENABLE_SIMULATOR: "false"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me-in-production-32chars}
+    ports:
+      - "4002:4002"
+    depends_on:
+      - mongo
+      - redis
+
+volumes:
+  mongo_data:
