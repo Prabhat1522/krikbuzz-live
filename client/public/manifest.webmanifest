@@ -1,0 +1,17 @@
+{
+  "name": "Krikbuzz Live",
+  "short_name": "Krikbuzz",
+  "description": "Live cricket scores, ball-by-ball commentary, predictions, and fan chat.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#eceff2",
+  "theme_color": "#007a5e",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
