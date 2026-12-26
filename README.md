@@ -112,6 +112,8 @@ cp .env.example .env
 | `GEMINI_API_KEY` | empty | Optional Gemini API key (falls back to deterministic engine when unset) |
 | `GEMINI_MODEL` | `gemini-2.0-flash` | Gemini model name |
 | `REDIS_URL` | empty | Optional Redis URL for multi-instance WebSocket fan-out |
+| `CRICKET_API_KEY` | empty | Optional CricketData.org API key for real live & upcoming matches |
+| `CRICKET_SYNC_INTERVAL_MS` | `300000` | Sync interval for real matches (default 5 min to preserve free quota) |
 | `ENABLE_SIMULATOR` | `true` | Toggle background `demo` match simulator |
 | `DEMO_BALL_INTERVAL_MS` | `2500` | Delay between simulated deliveries |
 | `DEMO_OVERS_PER_INNINGS` | `6` | Overs per innings in the demo match |

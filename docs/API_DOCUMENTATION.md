@@ -148,6 +148,22 @@ Response `200 OK`:
 }
 ```
 
+### `POST /api/matches/sync`
+Auth: Bearer token required — **`admin` role only**
+
+Triggers a sync of real live, recent, and upcoming scheduled matches from CricketData.org when `CRICKET_API_KEY` is configured. Respects a 25-second cooldown unless `{ "force": true }` is sent.
+
+Response `200 OK`:
+```json
+{
+  "synced": 14,
+  "enabled": true,
+  "provider": "cricketdata.org",
+  "lastSyncAt": "2026-12-26T06:11:12.181Z",
+  "apiQuota": { "hitsToday": 5, "hitsLimit": 100 }
+}
+```
+
 ### `POST /api/matches/:id/simulate`
 Auth: Bearer token required — **`admin` role only**
 
