@@ -15,7 +15,14 @@ npm run install:all
 cp .env.example .env
 ```
 
-Start MongoDB locally (for example, on Windows `net start MongoDB` or `mongod --dbpath <your-db-dir>`), then launch both processes in separate terminals:
+Start MongoDB locally (for example, on Windows `net start MongoDB` or `mongod --dbpath <your-db-dir>`), then start both servers:
+
+```bash
+# Single command from repo root (waits for backend :4000 before starting client :5173)
+npm run dev
+```
+
+Or launch both processes in separate terminals:
 
 ```bash
 # Terminal 1: API + WebSocket Hub + demo match simulator on :4000

@@ -120,6 +120,12 @@ cp .env.example .env
 
 ### 3. Start MongoDB, backend, and frontend
 ```bash
+# Single command from repo root (waits for backend :4000 before starting client :5173)
+npm run dev
+```
+
+Or run them in two separate terminals:
+```bash
 # Terminal 1: API + WebSocket hub + demo simulator (http://localhost:4000)
 npm run dev:server
 
