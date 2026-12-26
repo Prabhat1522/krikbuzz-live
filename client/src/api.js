@@ -92,4 +92,9 @@ export const api = {
       method: 'POST',
       body: payload,
     }),
+  syncMatches: (force = false) =>
+    apiRequest('/api/matches/sync', {
+      method: 'POST',
+      body: { force },
+    }),
 };

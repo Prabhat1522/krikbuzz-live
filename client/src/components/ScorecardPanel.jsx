@@ -54,9 +54,30 @@ export function ScorecardPanel({ match }) {
         })}
       </div>
 
-      {!innData || innData.totalBallsBowled === 0 ? (
+      {!innData || (innData.totalBallsBowled === 0 && innData.runs === 0) ? (
         <div className="rounded-[6px] border border-[#d9dfe6] bg-white p-8 text-center text-xs text-[#6b7280]">
           Innings {selectedInn} has not started yet.
+        </div>
+      ) : innData.batters.length === 0 ? (
+        <div className="rounded-[6px] border border-[#d9dfe6] bg-white p-5">
+          <div className="flex items-center justify-between border-b border-[#e5e9ee] pb-3">
+            <div>
+              <p className="text-sm font-bold text-[#111827]">{innData.battingTeam}</p>
+              <p className="text-xs text-[#6b7280]">Innings {selectedInn} summary</p>
+            </div>
+            <div className="text-right font-mono tabular-nums">
+              <p className="text-lg font-bold text-[#111827]">
+                {innData.runs}/{innData.wickets}
+              </p>
+              <p className="text-xs text-[#52606d]">
+                {innData.overs} overs • RR {innData.runRate}
+              </p>
+            </div>
+          </div>
+          <p className="mt-3 text-xs text-[#6b7280]">
+            Detailed batter and bowler splits are unavailable on the live summary feed for this
+            fixture. Team totals update automatically from CricketData.
+          </p>
         </div>
       ) : (
         <>

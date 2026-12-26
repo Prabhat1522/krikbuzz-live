@@ -53,9 +53,17 @@ export function BallFeed({ balls, replayedInfo, match }) {
 
       {items.length === 0 ? (
         <div className="px-5 py-12 text-center">
-          <p className="text-sm font-semibold text-[#374151]">No balls bowled yet</p>
+          <p className="text-sm font-semibold text-[#374151]">
+            {match?.status === 'upcoming'
+              ? 'Match scheduled — commentary starts at toss'
+              : match?.source === 'cricapi'
+              ? 'Live score updates stream here when the score changes'
+              : 'No balls bowled yet'}
+          </p>
           <p className="mt-1 text-xs text-[#6b7280]">
-            Commentary updates here automatically as each ball is delivered.
+            {match?.status === 'upcoming' && match?.startsAt
+              ? `Starts ${new Date(match.startsAt).toLocaleString()} at ${match.venue}.`
+              : match?.externalStatus || 'Commentary updates here automatically as play progresses.'}
           </p>
         </div>
       ) : (

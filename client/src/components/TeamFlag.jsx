@@ -1,12 +1,26 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 /**
- * Crisp vector flags so Windows browsers never fall back to "IN" / "AU" emoji letters.
+ * Renders external team crest when available, crisp SVG country flags for core
+ * international teams, and a clean monogram badge otherwise.
  */
-export function TeamFlag({ shortName = '', size = 'md' }) {
+export function TeamFlag({ shortName = '', logoUrl = '', size = 'md' }) {
+  const [imgFailed, setImgFailed] = useState(false);
   const code = String(shortName).toUpperCase();
   const dims = size === 'sm' ? 'h-3.5 w-5' : size === 'lg' ? 'h-5 w-7' : 'h-4 w-6';
   const cls = `${dims} shrink-0 overflow-hidden rounded-[2px] border border-black/15 bg-white`;
+
+  if (logoUrl && !imgFailed) {
+    const imgDims = size === 'sm' ? 'h-4 w-4' : size === 'lg' ? 'h-6 w-6' : 'h-5 w-5';
+    return (
+      <img
+        src={logoUrl}
+        alt=""
+        onError={() => setImgFailed(true)}
+        className={`${imgDims} shrink-0 rounded-full border border-black/10 bg-white object-contain`}
+      />
+    );
+  }
 
   if (code === 'IND') {
     return (

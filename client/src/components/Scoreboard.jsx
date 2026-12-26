@@ -2,6 +2,31 @@ import React from 'react';
 import { TeamFlag } from './TeamFlag.jsx';
 import { ballBadgeClass } from '../utils/notifications.js';
 
+function formatUpcomingTime(startsAt) {
+  if (!startsAt) return null;
+  const target = new Date(startsAt);
+  if (Number.isNaN(target.getTime())) return null;
+
+  const formatted = target.toLocaleString([], {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  const diffMs = target.getTime() - Date.now();
+  if (diffMs <= 0) return formatted;
+  const totalMins = Math.floor(diffMs / 60_000);
+  const days = Math.floor(totalMins / (60 * 24));
+  const hours = Math.floor((totalMins % (60 * 24)) / 60);
+  const mins = totalMins % 60;
+  const countdown =
+    days > 0 ? `in ${days}d ${hours}h` : hours > 0 ? `in ${hours}h ${mins}m` : `in ${mins}m`;
+
+  return `${formatted} (${countdown})`;
+}
+
 export function Scoreboard({ match, lastEventHighlight }) {
   if (!match) return null;
 
@@ -21,25 +46,61 @@ export function Scoreboard({ match, lastEventHighlight }) {
   const bowler = bowlers.find((bw) => bw.name === score.bowler);
   const thisOver = score.thisOver || [];
 
-  const statusText =
-    match.result?.text
-      ? match.result.text
-      : score.target != null
-      ? `${match.battingTeam} need ${score.requiredRuns} runs in ${score.ballsRemaining} balls`
-      : match.status === 'innings_break'
-      ? `Innings break • ${team2?.shortName || 'Chase'} need ${(inn1?.runs ?? 0) + 1} to win`
-      : match.status === 'upcoming'
-      ? 'Match yet to begin'
-      : match.toss?.winner
-      ? `${match.toss.winner} won the toss and opted to ${match.toss.decision}`
-      : 'Live match in progress';
+  const hasInn1Score = Boolean(inn1 && (inn1.totalBallsBowled > 0 || inn1.runs > 0));
+  const hasInn2Score = Boolean(inn2 && (inn2.totalBallsBowled > 0 || inn2.runs > 0));
+  const hasCreaseDetails =
+    match.status !== 'upcoming' && (Boolean(score.striker) || batters.length > 0);
 
-  const statusColor =
-    match.result?.text
-      ? 'text-[#007a5e]'
-      : match.status === 'live'
-      ? 'text-[#b91c1c]'
-      : 'text-[#92400e]';
+  const scheduleText = formatUpcomingTime(match.startsAt);
+
+  const statusText = match.result?.text
+    ? match.result.text
+    : match.externalStatus
+    ? match.externalStatus
+    : score.target != null
+    ? `${match.battingTeam} need ${score.requiredRuns} runs in ${score.ballsRemaining} balls`
+    : match.status === 'innings_break'
+    ? `Innings break • ${team2?.shortName || 'Chase'} need ${(inn1?.runs ?? 0) + 1} to win`
+    : match.status === 'upcoming'
+    ? scheduleText
+      ? `Scheduled: ${scheduleText}`
+      : 'Match yet to begin'
+    : match.toss?.winner
+    ? `${match.toss.winner} won the toss and opted to ${match.toss.decision}`
+    : 'Live match in progress';
+
+  const statusColor = match.result?.text
+    ? 'text-[#007a5e]'
+    : match.status === 'live'
+    ? 'text-[#b91c1c]'
+    : match.status === 'upcoming'
+    ? 'text-[#1d4ed8]'
+    : 'text-[#92400e]';
+
+  // Match each team row to the matching innings score when team names differ from array order
+  const scoreForTeam = (teamObj, fallbackInn, fallbackIdx) => {
+    if (
+      inn1 &&
+      (inn1.totalBallsBowled > 0 || inn1.runs > 0) &&
+      teamObj?.name &&
+      inn1.battingTeam?.toLowerCase() === teamObj.name.toLowerCase()
+    ) {
+      return { inn: inn1, isActive: match.currentInnings === 1 };
+    }
+    if (
+      inn2 &&
+      (inn2.totalBallsBowled > 0 || inn2.runs > 0) &&
+      teamObj?.name &&
+      inn2.battingTeam?.toLowerCase() === teamObj.name.toLowerCase()
+    ) {
+      return { inn: inn2, isActive: match.currentInnings === 2 };
+    }
+    const has = fallbackIdx === 1 ? hasInn1Score : hasInn2Score;
+    return has ? { inn: fallbackInn, isActive: match.currentInnings === fallbackIdx } : null;
+  };
+
+  const t1Score = scoreForTeam(team1, inn1, 1);
+  const t2Score = scoreForTeam(team2, inn2, 2);
 
   return (
     <section
@@ -52,6 +113,11 @@ export function Scoreboard({ match, lastEventHighlight }) {
           <span className="font-semibold text-[#111827]">{match.title}</span>
           <span className="text-[#9aa5b1]">•</span>
           <span>{match.series}</span>
+          {match.matchType && (
+            <span className="rounded-[2px] bg-[#eef1f4] px-1.5 py-px font-mono text-[10px] font-semibold uppercase text-[#374151]">
+              {match.matchType}
+            </span>
+          )}
         </div>
         <span className="truncate">{match.venue}</span>
       </div>
@@ -61,63 +127,46 @@ export function Scoreboard({ match, lastEventHighlight }) {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           {/* Two-team score lines */}
           <div className="space-y-2" aria-live="polite" aria-atomic="true">
-            {/* Team 1 */}
-            <div className="flex items-center justify-between gap-6 sm:justify-start sm:min-w-[300px]">
-              <div className="flex items-center gap-2.5">
-                <TeamFlag shortName={team1?.shortName} size="lg" />
-                <span
-                  className={`text-sm sm:text-[15px] ${
-                    match.currentInnings === 1 ? 'font-bold text-[#111827]' : 'font-medium text-[#4b5563]'
-                  }`}
-                >
-                  {team1?.name || 'Team 1'}
-                </span>
-              </div>
-              {inn1?.totalBallsBowled > 0 ? (
-                <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
+            {[
+              { team: team1, data: t1Score, label: 'Team 1' },
+              { team: team2, data: t2Score, label: 'Team 2' },
+            ].map(({ team, data, label }) => (
+              <div
+                key={team?.name || label}
+                className="flex items-center justify-between gap-6 sm:justify-start sm:min-w-[320px]"
+              >
+                <div className="flex items-center gap-2.5">
+                  <TeamFlag
+                    shortName={team?.shortName}
+                    logoUrl={team?.logoUrl}
+                    size="lg"
+                  />
                   <span
-                    className={`text-[19px] sm:text-[22px] font-bold ${
-                      match.currentInnings === 1 ? 'text-[#111827]' : 'text-[#4b5563]'
+                    className={`text-sm sm:text-[15px] ${
+                      data?.isActive ? 'font-bold text-[#111827]' : 'font-medium text-[#4b5563]'
                     }`}
                   >
-                    {inn1.runs}/{inn1.wickets}
+                    {team?.name || label}
                   </span>
-                  <span className="text-xs font-medium text-[#6b7280]">({inn1.overs})</span>
                 </div>
-              ) : (
-                <span className="text-xs text-[#9ca3af]">—</span>
-              )}
-            </div>
-
-            {/* Team 2 */}
-            <div className="flex items-center justify-between gap-6 sm:justify-start sm:min-w-[300px]">
-              <div className="flex items-center gap-2.5">
-                <TeamFlag shortName={team2?.shortName} size="lg" />
-                <span
-                  className={`text-sm sm:text-[15px] ${
-                    match.currentInnings === 2 ? 'font-bold text-[#111827]' : 'font-medium text-[#4b5563]'
-                  }`}
-                >
-                  {team2?.name || 'Team 2'}
-                </span>
+                {data ? (
+                  <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
+                    <span
+                      className={`text-[19px] sm:text-[22px] font-bold ${
+                        data.isActive ? 'text-[#111827]' : 'text-[#4b5563]'
+                      }`}
+                    >
+                      {data.inn.runs}/{data.inn.wickets}
+                    </span>
+                    <span className="text-xs font-medium text-[#6b7280]">({data.inn.overs})</span>
+                  </div>
+                ) : (
+                  <span className="text-xs text-[#9ca3af]">
+                    {match.status === 'live' ? 'Yet to bat' : '—'}
+                  </span>
+                )}
               </div>
-              {inn2?.totalBallsBowled > 0 ? (
-                <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
-                  <span
-                    className={`text-[19px] sm:text-[22px] font-bold ${
-                      match.currentInnings === 2 ? 'text-[#111827]' : 'text-[#4b5563]'
-                    }`}
-                  >
-                    {inn2.runs}/{inn2.wickets}
-                  </span>
-                  <span className="text-xs font-medium text-[#6b7280]">({inn2.overs})</span>
-                </div>
-              ) : (
-                <span className="text-xs text-[#9ca3af]">
-                  {match.currentInnings === 1 && match.status !== 'upcoming' ? 'Yet to bat' : '—'}
-                </span>
-              )}
-            </div>
+            ))}
           </div>
 
           {/* Event flash + compact match rates */}
@@ -137,34 +186,38 @@ export function Scoreboard({ match, lastEventHighlight }) {
               </span>
             )}
 
-            <div className="flex items-center gap-4 text-xs text-[#52606d]">
-              <div>
-                <span className="font-medium uppercase text-[10px] tracking-wider text-[#7b8794]">
-                  CRR{' '}
-                </span>
-                <span className="font-mono font-semibold text-[#111827] tabular-nums">
-                  {Number(score.runRate || 0).toFixed(2)}
-                </span>
-              </div>
-              {score.target != null && score.requiredRunRate != null && (
+            {match.status !== 'upcoming' && (
+              <div className="flex items-center gap-4 text-xs text-[#52606d]">
                 <div>
                   <span className="font-medium uppercase text-[10px] tracking-wider text-[#7b8794]">
-                    REQ{' '}
+                    CRR{' '}
                   </span>
-                  <span className="font-mono font-semibold text-[#b91c1c] tabular-nums">
-                    {Number(score.requiredRunRate).toFixed(2)}
+                  <span className="font-mono font-semibold text-[#111827] tabular-nums">
+                    {Number(score.runRate || 0).toFixed(2)}
                   </span>
                 </div>
-              )}
-              <div>
-                <span className="font-medium uppercase text-[10px] tracking-wider text-[#7b8794]">
-                  P&apos;ship{' '}
-                </span>
-                <span className="font-mono font-semibold text-[#111827] tabular-nums">
-                  {score.partnership?.runs ?? 0}({score.partnership?.balls ?? 0})
-                </span>
+                {score.target != null && score.requiredRunRate != null && (
+                  <div>
+                    <span className="font-medium uppercase text-[10px] tracking-wider text-[#7b8794]">
+                      REQ{' '}
+                    </span>
+                    <span className="font-mono font-semibold text-[#b91c1c] tabular-nums">
+                      {Number(score.requiredRunRate).toFixed(2)}
+                    </span>
+                  </div>
+                )}
+                {hasCreaseDetails && (
+                  <div>
+                    <span className="font-medium uppercase text-[10px] tracking-wider text-[#7b8794]">
+                      P&apos;ship{' '}
+                    </span>
+                    <span className="font-mono font-semibold text-[#111827] tabular-nums">
+                      {score.partnership?.runs ?? 0}({score.partnership?.balls ?? 0})
+                    </span>
+                  </div>
+                )}
               </div>
-            </div>
+            )}
           </div>
         </div>
 
@@ -172,10 +225,9 @@ export function Scoreboard({ match, lastEventHighlight }) {
         <p className={`mt-2.5 text-[13px] font-medium ${statusColor}`}>{statusText}</p>
       </div>
 
-      {/* Live crease mini-tables (classic broadcast style) */}
-      {match.status !== 'upcoming' && (
+      {/* Live crease mini-tables (shown when player-level ball data is available) */}
+      {hasCreaseDetails && (
         <div className="grid border-t border-[#e5e9ee] bg-[#fafbfc] text-xs md:grid-cols-12">
-          {/* Batters */}
           <div className="overflow-x-auto md:col-span-6 md:border-r md:border-[#e5e9ee]">
             <table className="w-full text-left">
               <thead>
@@ -238,7 +290,6 @@ export function Scoreboard({ match, lastEventHighlight }) {
             </table>
           </div>
 
-          {/* Bowler + Recent over strip */}
           <div className="flex flex-col justify-between border-t border-[#e5e9ee] md:col-span-6 md:border-t-0">
             <table className="w-full text-left">
               <thead>
