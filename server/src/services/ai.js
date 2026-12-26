@@ -300,8 +300,15 @@ function answerDeterministically(question, matchView) {
     };
   }
 
-  // If no balls bowled yet
-  if (inn1.totalBallsBowled === 0 && inn2.totalBallsBowled === 0) {
+  // If no innings score / balls yet
+  if (inn1.totalBallsBowled === 0 && inn2.totalBallsBowled === 0 && inn1.runs === 0 && inn2.runs === 0) {
+    if (matchView.status === 'upcoming' && matchView.startsAt) {
+      return {
+        answer: `${matchView.title} is scheduled to start at ${new Date(matchView.startsAt).toUTCString()} at ${matchView.venue}.`,
+        grounded: true,
+        sources: ['match'],
+      };
+    }
     return {
       answer: `No deliveries have been bowled in ${matchView.title} yet, so there are no live match stats to report.`,
       grounded: true,

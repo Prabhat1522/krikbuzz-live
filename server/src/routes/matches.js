@@ -5,13 +5,15 @@ import { computeMatchView } from '../services/scorecard.js';
 import { formatBallEvent } from '../ws/hub.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 
-export function createMatchesRouter({ simulator }) {
+export function createMatchesRouter({ simulator, cricketSync }) {
   const router = Router();
 
   // GET /api/matches
   router.get('/', async (_req, res, next) => {
     try {
-      const matches = await Match.find({}).sort({ isDemo: -1, status: 1, createdAt: 1 }).lean();
+      const matches = await Match.find({})
+        .sort({ isDemo: -1, status: 1, startsAt: 1, lastSyncedAt: -1, createdAt: 1 })
+        .lean();
       const views = await Promise.all(
         matches.map(async (m) => {
           const cycleBalls = await Ball.find({
@@ -23,7 +25,24 @@ export function createMatchesRouter({ simulator }) {
           return computeMatchView(m, cycleBalls);
         })
       );
-      return res.status(200).json({ matches: views });
+      return res.status(200).json({
+        matches: views,
+        sync: cricketSync ? cricketSync.getStatus() : null,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // POST /api/matches/sync (admin triggers immediate external live/schedule sync)
+  router.post('/sync', requireAuth, requireRole('admin'), async (req, res, next) => {
+    try {
+      if (!cricketSync || !cricketSync.isEnabled()) {
+        return res.status(400).json({ error: 'CRICKET_API_KEY is not configured on the server.' });
+      }
+      const force = Boolean(req.body?.force);
+      const result = await cricketSync.syncAll({ includeUpcoming: true, force });
+      return res.status(200).json(result);
     } catch (err) {
       next(err);
     }

@@ -24,4 +24,6 @@ export const config = {
   demoOversPerInnings: Number(process.env.DEMO_OVERS_PER_INNINGS || 6),
   demoBreakMs: Number(process.env.DEMO_BREAK_MS || 6000),
   instanceId: process.env.INSTANCE_ID || `api-${process.pid}`,
+  cricketApiKey: process.env.CRICKET_API_KEY || '',
+  cricketSyncIntervalMs: Number(process.env.CRICKET_SYNC_INTERVAL_MS || 300000),
 };

@@ -8,7 +8,7 @@ import { createPredictionsRouter } from './routes/predictions.js';
 import { createChatRouter } from './routes/chat.js';
 import { createAskRouter } from './routes/ask.js';
 
-export function createApp({ hub, simulator }) {
+export function createApp({ hub, simulator, cricketSync = null }) {
   const app = express();
 
   const allowedOrigins =
@@ -25,9 +25,9 @@ export function createApp({ hub, simulator }) {
   );
   app.use(express.json({ limit: '100kb' }));
 
-  app.use('/api/health', createHealthRouter({ hub }));
+  app.use('/api/health', createHealthRouter({ hub, cricketSync }));
   app.use('/api/auth', createAuthRouter());
-  app.use('/api/matches', createMatchesRouter({ simulator }));
+  app.use('/api/matches', createMatchesRouter({ simulator, cricketSync }));
   app.use('/api/matches', createPredictionsRouter());
   app.use('/api/matches', createChatRouter({ hub }));
   app.use('/api/matches', createAskRouter());

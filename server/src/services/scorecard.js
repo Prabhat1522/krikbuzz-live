@@ -298,24 +298,108 @@ export function computeInningsStats(balls, oversLimit = 6, target = null) {
   };
 }
 
+function buildExternalInningsStats(extScore, oversLimit, target, teams) {
+  if (!extScore) return null;
+  const num = Number(extScore.o) || 0;
+  const wholeOvers = Math.floor(num);
+  const ballsPart = Math.min(5, Math.max(0, Math.round((num - wholeOvers) * 10)));
+  const legalBalls = wholeOvers * 6 + ballsPart;
+  const runs = Number(extScore.r) || 0;
+  const wickets = Number(extScore.w) || 0;
+  const overs = formatOvers(legalBalls);
+  const runRate = calculateRunRate(runs, legalBalls);
+  const maxLegalBalls = oversLimit * 6;
+  const ballsRemaining = Math.max(0, maxLegalBalls - legalBalls);
+  const requiredRuns = target != null ? Math.max(0, target - runs) : null;
+  const requiredRunRate =
+    target != null && requiredRuns > 0 && ballsRemaining > 0
+      ? Number(((requiredRuns * 6) / ballsRemaining).toFixed(2))
+      : target != null && requiredRuns === 0
+      ? 0
+      : null;
+
+  const inningLower = (extScore.inning || '').toLowerCase();
+  let battingTeam = teams[0]?.name || 'Team A';
+  if (inningLower.includes(',')) {
+    const first = inningLower.split(',')[0].trim();
+    const match = teams.find((t) => t.name.toLowerCase() === first);
+    if (match) battingTeam = match.name;
+  } else {
+    const match = teams.find((t) => inningLower.includes(t.name.toLowerCase()));
+    if (match) battingTeam = match.name;
+  }
+  const battingObj = teams.find((t) => t.name === battingTeam) || teams[0];
+  const bowlingObj = teams.find((t) => t.name !== battingTeam) || teams[1] || teams[0];
+
+  return {
+    battingTeam: battingObj?.name || battingTeam,
+    battingShort: battingObj?.shortName || '',
+    bowlingTeam: bowlingObj?.name || '',
+    runs,
+    wickets,
+    legalBalls,
+    overs,
+    runRate,
+    extras: 0,
+    extrasBreakdown: { wides: 0, noBalls: 0, byes: 0, legByes: 0 },
+    fours: 0,
+    sixes: 0,
+    target,
+    requiredRuns,
+    requiredRunRate,
+    ballsRemaining,
+    currentOver: Math.min(oversLimit, wholeOvers + (ballsPart > 0 ? 1 : 0)),
+    completedOvers: wholeOvers,
+    thisOver: [],
+    partnership: { runs: 0, balls: 0 },
+    batters: [],
+    bowlers: [],
+    oversSummary: [],
+    fallOfWickets: [],
+    topScorer: null,
+    topWicketTaker: null,
+    highestOver: null,
+    totalBallsBowled: legalBalls,
+    lastBall: null,
+    recentBalls: [],
+  };
+}
+
 export function computeMatchView(matchDoc, cycleBalls = []) {
   const teams = matchDoc.teams || [];
+  const isExternal = matchDoc.source === 'cricapi';
+  const extScores = Array.isArray(matchDoc.externalScores) ? matchDoc.externalScores : [];
+
   const inn1Balls = cycleBalls.filter((b) => b.innings === 1);
   const inn2Balls = cycleBalls.filter((b) => b.innings === 2);
 
-  const inn1 = computeInningsStats(inn1Balls, matchDoc.oversLimit, null);
-  const target = inn1Balls.length > 0 && (matchDoc.currentInnings === 2 || matchDoc.status === 'completed')
-    ? inn1.runs + 1
-    : null;
-  const inn2 = computeInningsStats(inn2Balls, matchDoc.oversLimit, target);
+  let inn1 = computeInningsStats(inn1Balls, matchDoc.oversLimit, null);
+  let target =
+    inn1Balls.length > 0 && (matchDoc.currentInnings === 2 || matchDoc.status === 'completed')
+      ? inn1.runs + 1
+      : null;
+  let inn2 = computeInningsStats(inn2Balls, matchDoc.oversLimit, target);
+
+  // Use external real-world score snapshots when available
+  if (isExternal && extScores.length > 0) {
+    const ext1 = buildExternalInningsStats(extScores[0], matchDoc.oversLimit, null, teams);
+    if (ext1) inn1 = ext1;
+    if (extScores[1]) {
+      target = extScores[0].r + 1;
+      const ext2 = buildExternalInningsStats(extScores[1], matchDoc.oversLimit, target, teams);
+      if (ext2) inn2 = ext2;
+    }
+  }
 
   const activeInnings = matchDoc.currentInnings === 2 ? inn2 : inn1;
   const sim = matchDoc.simulationState || {};
 
   const battingTeamObj =
-    matchDoc.currentInnings === 2 ? teams[1] || teams[0] : teams[0];
+    teams.find((t) => t.name === activeInnings.battingTeam) ||
+    (matchDoc.currentInnings === 2 ? teams[1] || teams[0] : teams[0]);
   const bowlingTeamObj =
-    matchDoc.currentInnings === 2 ? teams[0] : teams[1] || teams[0];
+    teams.find((t) => t.name !== battingTeamObj?.name) ||
+    (matchDoc.currentInnings === 2 ? teams[0] : teams[1] || teams[0]);
 
   const completedOvers = Math.floor(activeInnings.legalBalls / 6);
   // Next over open for predictions is the first over that hasn't had any ball bowled yet
@@ -326,7 +410,7 @@ export function computeMatchView(matchDoc, cycleBalls = []) {
     nextPredictableOver += 1;
   }
   const predictionsOpen =
-    matchDoc.status === 'live' && nextPredictableOver <= matchDoc.oversLimit;
+    !isExternal && matchDoc.status === 'live' && nextPredictableOver <= matchDoc.oversLimit;
 
   const latestSummaries = (matchDoc.inningsSummaries || []).filter(
     (s) => s.cycle === matchDoc.currentCycle
@@ -343,6 +427,10 @@ export function computeMatchView(matchDoc, cycleBalls = []) {
     oversLimit: matchDoc.oversLimit,
     isDemo: matchDoc.isDemo,
     autoSimulate: matchDoc.autoSimulate,
+    source: matchDoc.source || 'local',
+    matchType: matchDoc.matchType || 't20',
+    externalStatus: matchDoc.externalStatus || '',
+    lastSyncedAt: matchDoc.lastSyncedAt || null,
     teams,
     toss: matchDoc.toss,
     currentCycle: matchDoc.currentCycle,
@@ -379,15 +467,15 @@ export function computeMatchView(matchDoc, cycleBalls = []) {
     innings: {
       1: {
         ...inn1,
-        battingTeam: teams[0]?.name || inn1.battingTeam || 'Team A',
-        battingShort: teams[0]?.shortName || 'TMA',
-        bowlingTeam: teams[1]?.name || inn1.bowlingTeam || 'Team B',
+        battingTeam: inn1.battingTeam || teams[0]?.name || 'Team A',
+        battingShort: inn1.battingShort || teams[0]?.shortName || 'TMA',
+        bowlingTeam: inn1.bowlingTeam || teams[1]?.name || 'Team B',
       },
       2: {
         ...inn2,
-        battingTeam: teams[1]?.name || inn2.battingTeam || 'Team B',
-        battingShort: teams[1]?.shortName || 'TMB',
-        bowlingTeam: teams[0]?.name || inn2.bowlingTeam || 'Team A',
+        battingTeam: inn2.battingTeam || teams[1]?.name || 'Team B',
+        battingShort: inn2.battingShort || teams[1]?.shortName || 'TMB',
+        bowlingTeam: inn2.bowlingTeam || teams[0]?.name || 'Team A',
       },
     },
     predictionWindow: {

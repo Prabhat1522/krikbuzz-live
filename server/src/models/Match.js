@@ -7,8 +7,19 @@ const teamSchema = new mongoose.Schema(
     color: { type: String, default: '#0ea5e9' },
     accent: { type: String, default: '#38bdf8' },
     flag: { type: String, default: '🏏' },
+    logoUrl: { type: String, default: '' },
     players: { type: [String], default: [] },
     bowlers: { type: [String], default: [] },
+  },
+  { _id: false }
+);
+
+const externalScoreSchema = new mongoose.Schema(
+  {
+    r: { type: Number, default: 0 },
+    w: { type: Number, default: 0 },
+    o: { type: Number, default: 0 },
+    inning: { type: String, default: '' },
   },
   { _id: false }
 );
@@ -65,6 +76,12 @@ const matchSchema = new mongoose.Schema(
     },
     isDemo: { type: Boolean, default: false },
     autoSimulate: { type: Boolean, default: false },
+    source: { type: String, enum: ['local', 'cricapi'], default: 'local', index: true },
+    externalId: { type: String, default: null, index: true },
+    matchType: { type: String, default: 't20' },
+    externalStatus: { type: String, default: '' },
+    externalScores: { type: [externalScoreSchema], default: [] },
+    lastSyncedAt: { type: Date, default: null },
     startsAt: { type: Date, default: null },
     simulationState: {
       type: mongoose.Schema.Types.Mixed,
