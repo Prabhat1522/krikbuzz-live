@@ -1,0 +1,44 @@
+services:
+  - type: web
+    name: krikbuzz-live-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CORS_ORIGIN
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: ADMIN_NAME
+        value: Match Admin
+      - key: ADMIN_EMAIL
+        value: admin@krikbuzz.live
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: CRICKET_API_KEY
+        sync: false
+      - key: CRICKET_SYNC_INTERVAL_MS
+        value: "300000"
+      - key: ENABLE_SIMULATOR
+        value: "true"
+      - key: DEMO_BALL_INTERVAL_MS
+        value: "2500"
+      - key: DEMO_OVERS_PER_INNINGS
+        value: "6"
+      - key: DEMO_BREAK_MS
+        value: "6000"
+      - key: INSTANCE_ID
+        value: render-api-1

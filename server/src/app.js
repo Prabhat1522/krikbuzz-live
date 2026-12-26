@@ -10,11 +10,12 @@ import { createAskRouter } from './routes/ask.js';
 
 export function createApp({ hub, simulator, cricketSync = null }) {
   const app = express();
+  app.set('trust proxy', 1);
 
   const allowedOrigins =
     config.corsOrigin === '*'
       ? true
-      : config.corsOrigin.split(',').map((s) => s.trim());
+      : config.corsOrigin.split(',').map((s) => s.trim().replace(/\/$/, ''));
 
   app.use(
     cors({
@@ -24,6 +25,15 @@ export function createApp({ hub, simulator, cricketSync = null }) {
     })
   );
   app.use(express.json({ limit: '100kb' }));
+
+  app.get('/', (_req, res) => {
+    res.status(200).json({
+      service: 'krikbuzz-live-api',
+      status: 'ok',
+      health: '/api/health',
+      ws: '/ws?matchId=demo&since=0',
+    });
+  });
 
   app.use('/api/health', createHealthRouter({ hub, cricketSync }));
   app.use('/api/auth', createAuthRouter());

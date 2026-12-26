@@ -29,13 +29,15 @@ self.addEventListener('fetch', (event) => {
   // Skip WebSocket or non-http
   if (!url.protocol.startsWith('http')) return;
 
-  // Network-first for API requests, with cache fallback for offline scorecard!
+  // Network-first for match API requests (same-origin or Render backend), with cache fallback
   if (url.pathname.startsWith('/api/matches')) {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          if (response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
           return response;
         })
         .catch(() => caches.match(request))
@@ -43,8 +45,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Skip other API calls from SW caching
-  if (url.pathname.startsWith('/api/')) return;
+  // Skip other API calls or non-app origins
+  if (url.pathname.startsWith('/api/') || url.origin !== self.location.origin) return;
 
   // Cache-first with network fallback for static app shell
   event.respondWith(

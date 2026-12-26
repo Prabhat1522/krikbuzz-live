@@ -171,10 +171,10 @@ npm run build       # Production Vite build to client/dist/
 - **Moderation**: Regex checks run first for instant blocking of explicit abuse and spam; when `GEMINI_API_KEY` is configured, borderline messages are checked via Gemini JSON classification. Blocked messages return HTTP `422`.
 - **Q&A**: Answers use only the computed match data snapshot. Without an API key (or on timeout), a deterministic engine answers match-stat questions and refuses off-topic/predictive queries.
 
-## Deployment
+## Deployment (Render + Vercel)
 
-- **Backend**: Deploy `server/` (or `server/Dockerfile`) to Render, Railway, or Fly.io with `MONGODB_URI`, a strong `JWT_SECRET`, `CORS_ORIGIN`, and optional `GEMINI_API_KEY` / `REDIS_URL`.
-- **Frontend**: Deploy `client/` (build command `npm run build`, output `dist/`) to Vercel, Netlify, or Render Static Sites with `VITE_API_URL` and `VITE_WS_URL` pointing to your backend.
+- **Backend on Render**: Connect your GitHub repo on [Render](https://render.com) as a **Blueprint** (uses [`render.yaml`](render.yaml)) or a **Web Service** (`Root Directory: server`, `Build Command: npm install`, `Start Command: npm start`, `Health Check Path: /api/health`). Set `MONGODB_URI`, `CORS_ORIGIN` (your Vercel URL), `ADMIN_PASSWORD`, `GEMINI_API_KEY`, and `CRICKET_API_KEY`.
+- **Frontend on Vercel**: Import the GitHub repo on [Vercel](https://vercel.com) with `Root Directory: client` (uses [`client/vercel.json`](client/vercel.json)), `Build Command: npm run build`, `Output Directory: dist`, and set `VITE_API_URL=https://<your-render-service>.onrender.com` and `VITE_WS_URL=wss://<your-render-service>.onrender.com`.
 - **Multi-instance demo**: Run `docker compose up --build` to launch MongoDB, Redis, `api-1` (`:4001`), and `api-2` (`:4002`).
 
 ## Feature Implementation Status
