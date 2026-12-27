@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/(.*)",
+      "destination": "https://krikbuzz-live-api-sqxs.onrender.com/api/$1"
+    },
+    {
       "source": "/((?!api|ws|assets|sw\\.js|manifest\\.webmanifest|icon\\.svg).*)",
       "destination": "/index.html"
     }

@@ -2,6 +2,9 @@
 
 A real-time, mobile-first cricket match centre built with **React + Vite + Tailwind CSS**, **Node.js + Express**, **MongoDB + Mongoose**, native **WebSockets (`ws`)**, **JWT + bcrypt**, optional **Redis pub/sub**, and **Gemini AI** (with deterministic fallbacks).
 
+- **Live Web App (Vercel):** https://krikbuzz-live-theta-two.vercel.app
+- **Live API & WebSocket Backend (Render):** https://krikbuzz-live-api-sqxs.onrender.com (`wss://krikbuzz-live-api-sqxs.onrender.com/ws?matchId=demo&since=0`)
+
 ## Features
 
 - **Live scoreboard & commentary**: Ball-by-ball updates over native WebSockets with legal-ball overs, run rate, target/required rate, inline batter and bowler tables, and end-of-over dividers.
