@@ -26,7 +26,7 @@ const ballSchema = new mongoose.Schema(
     },
     dismissedPlayer: { type: String, default: null },
     batter: { type: String, required: true },
-    nonStriker: { type: String, required: true },
+    nonStriker: { type: String, default: '' },
     bowler: { type: String, required: true },
     battingTeam: { type: String, required: true },
     bowlingTeam: { type: String, required: true },

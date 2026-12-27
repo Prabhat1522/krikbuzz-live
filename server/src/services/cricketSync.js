@@ -341,7 +341,7 @@ export class CricketSyncService {
         wicketType: deltaWickets > 0 ? 'caught' : null,
         dismissedPlayer: null,
         batter: battingTeam,
-        nonStriker: '',
+        nonStriker: battingTeam,
         bowler: bowlingTeam,
         battingTeam,
         bowlingTeam,
